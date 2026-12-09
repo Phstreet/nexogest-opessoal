@@ -23,6 +23,20 @@ type Profile = { displayName: string; fullName?: string; sex?: string; monthlyIn
 
 const PREFERENCES_KEY = "nexo_preferences";
 const PROFILE_KEY = "nexo_profile";
+const ARRAY_BACKUP_KEYS = new Set<NexoSyncKey>([
+  "nexo_transactions", "nexo_accounts", "nexo_reserves", "nexo_reserve_movements",
+  "nexo_tasks", "nexo_habits", "nexo_planning_budgets", "nexo_planning_goals",
+  "nexo_personal_goals", "nexo_task_backups",
+]);
+
+function stableStringify(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b));
+    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${stableStringify(item)}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
 
 export default function ConfiguracoesPage() {
   const confirm = useNexoConfirm();
@@ -176,17 +190,23 @@ export default function ConfiguracoesPage() {
     setError("");
     try {
       const collections = await fetchRemoteCollections();
-      const entries = collections.map((item) => [item.data_key, item.payload]);
+      const byKey = new Map(collections.map((item) => [item.data_key, item.payload]));
+      const entries = NEXO_SYNC_KEYS.map((key) => [
+        key,
+        byKey.has(key) ? byKey.get(key) : ARRAY_BACKUP_KEYS.has(key) ? [] : {},
+      ]);
       const backup = { application: "NEXO", version: 2, createdAt: new Date().toISOString(), entries };
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
       anchor.download = "nexo-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+      document.body.appendChild(anchor);
       anchor.click();
-      URL.revokeObjectURL(url);
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setBackupDate(backup.createdAt);
-      setMessage("Backup exportado diretamente do Supabase.");
+      setMessage("Backup completo exportado do Supabase, incluindo coleções ainda sem registros.");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Não foi possível gerar o backup da nuvem.");
     } finally {
@@ -206,11 +226,19 @@ export default function ConfiguracoesPage() {
         const parsed = JSON.parse(String(reader.result)) as { application?: unknown; version?: unknown; entries?: unknown };
         if (parsed.application !== "NEXO" || ![1, 2].includes(Number(parsed.version)) || !Array.isArray(parsed.entries)) throw new Error("Arquivo de backup incompatível.");
         const allowed = new Set<string>(NEXO_SYNC_KEYS);
+        const seenKeys = new Set<string>();
         const normalized = (parsed.entries as unknown[]).map((entry) => {
           if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== "string" || !allowed.has(entry[0])) throw new Error("O backup contém uma coleção não reconhecida.");
+          if (seenKeys.has(entry[0])) throw new Error("O backup contém uma coleção duplicada: " + entry[0] + ".");
+          seenKeys.add(entry[0]);
+          const key = entry[0] as NexoSyncKey;
           const payload = parsed.version === 1 ? (typeof entry[1] === "string" ? JSON.parse(entry[1]) : entry[1]) : entry[1];
           if (payload === null || payload === undefined) throw new Error("O backup contém uma coleção vazia/inválida.");
-          return [entry[0] as NexoSyncKey, payload] as const;
+          const validShape = ARRAY_BACKUP_KEYS.has(key)
+            ? Array.isArray(payload)
+            : typeof payload === "object" && !Array.isArray(payload);
+          if (!validShape) throw new Error("O formato da coleção " + key + " não corresponde ao esperado.");
+          return [key, payload] as const;
         });
         if (!(await confirm({ title: "Confirmar importação", message: "As coleções do backup serão enviadas ao Supabase e poderão substituir os dados atuais. Deseja continuar?", confirmLabel: "Importar", destructive: true }))) return;
         const latest = await fetchRemoteCollections();
@@ -221,10 +249,13 @@ export default function ConfiguracoesPage() {
           revisions.current.set(key, result.current_revision ?? (revisionsByKey.get(key) ?? 0) + 1);
         }
         const verified = await fetchRemoteCollections();
-        for (const [key] of normalized) {
-          if (!verified.some((row) => row.data_key === key)) throw new Error("A verificação da coleção " + key + " falhou.");
+        for (const [key, payload] of normalized) {
+          const saved = verified.find((row) => row.data_key === key);
+          if (!saved || stableStringify(saved.payload) !== stableStringify(payload)) {
+            throw new Error("A conferência dos dados da coleção " + key + " falhou. Não considere a importação concluída.");
+          }
         }
-        setMessage("Backup importado e verificado no Supabase.");
+        setMessage("Backup importado e conferido integralmente no Supabase.");
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : "Não foi possível importar o backup.");
       } finally {
