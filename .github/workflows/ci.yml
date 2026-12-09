@@ -93,7 +93,7 @@ jobs:
 
   rls_isolation:
     name: RLS (JWT A/B — DEV)
-    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/security/relational-auth-hardening') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'security/relational-auth-hardening') }}
+    if: ${{ (github.event_name == 'push' && (github.ref == 'refs/heads/security/relational-auth-hardening' || github.ref == 'refs/heads/beta/launch-hardening-2026-12-12')) || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'security/relational-auth-hardening' || github.event.pull_request.head.ref == 'beta/launch-hardening-2026-12-12')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
