@@ -8,6 +8,8 @@ import {
 
 export const runtime = "nodejs";
 
+const MAX_AUTH_BODY_BYTES = 16_384;
+
 async function readAuthError(response: Response) {
   await response.json().catch(() => ({}));
   if (response.status === 400 || response.status === 401) return "E-mail, senha ou dados de autenticação inválidos.";
@@ -45,9 +47,21 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const rawBody = await request.text();
+  if (new TextEncoder().encode(rawBody).byteLength > MAX_AUTH_BODY_BYTES) {
+    return NextResponse.json({ error: "A solicitação excede o tamanho permitido." }, { status: 413 });
+  }
+
   let body: Record<string, unknown>;
-  try { body = await request.json(); }
-  catch { return NextResponse.json({ error: "Requisição inválida." }, { status: 400 }); }
+  try {
+    const parsed: unknown = JSON.parse(rawBody);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return NextResponse.json({ error: "Requisição inválida." }, { status: 400 });
+    }
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Requisição inválida." }, { status: 400 });
+  }
 
   const action = String(body.action || "");
   // Cadastro público permanece fechado até a aprovação integral do checklist de lançamento.
@@ -74,12 +88,13 @@ export async function POST(request: NextRequest) {
       if (typeof body.email !== "string" || !body.email.trim()) {
         return NextResponse.json({ error: "Informe um endereço de e-mail válido." }, { status: 400 });
       }
+      const email = body.email.trim();
       const endpoint = action === "login"
         ? `${url}/auth/v1/token?grant_type=password`
         : `${url}/auth/v1/signup?redirect_to=${encodeURIComponent(new URL("/entrar", request.url).origin)}`;
       const payload = action === "login"
-        ? { email: body.email, password: body.password }
-        : { email: body.email, password: body.password, data: { display_name: body.displayName } };
+        ? { email, password: body.password }
+        : { email, password: body.password, data: { display_name: body.displayName } };
       const authResponse = await fetch(endpoint, {
         method: "POST", headers: { apikey: key, "Content-Type": "application/json" },
         body: JSON.stringify(payload), cache: "no-store",
@@ -97,10 +112,13 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "recovery") {
+      if (typeof body.email !== "string" || !body.email.trim()) {
+        return NextResponse.json({ error: "Informe um endereço de e-mail válido." }, { status: 400 });
+      }
       const redirect = new URL("/redefinir-senha", request.url).toString();
       const authResponse = await fetch(`${url}/auth/v1/recover?redirect_to=${encodeURIComponent(redirect)}`, {
         method: "POST", headers: { apikey: key, "Content-Type": "application/json" },
-        body: JSON.stringify({ email: body.email }), cache: "no-store",
+        body: JSON.stringify({ email: body.email.trim() }), cache: "no-store",
       });
       if (!authResponse.ok) return NextResponse.json({ error: await readAuthError(authResponse) }, { status: authResponse.status });
       return NextResponse.json({ ok: true });
