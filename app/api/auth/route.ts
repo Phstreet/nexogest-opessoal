@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
       const email = body.email.trim();
       const endpoint = action === "login"
         ? `${url}/auth/v1/token?grant_type=password`
-        : `${url}/auth/v1/signup?redirect_to=${encodeURIComponent(new URL("/entrar", request.url).origin)}`;
+        : `${url}/auth/v1/signup?redirect_to=${encodeURIComponent(new URL("/auth/confirm", request.url).origin)}`;
       const payload = action === "login"
         ? { email, password: body.password }
         : { email, password: body.password, data: { display_name: body.displayName } };
@@ -121,7 +121,7 @@ export async function POST(request: NextRequest) {
       }
       const authResponse = await fetch(`${url}/auth/v1/resend`, {
         method: "POST", headers: { apikey: key, "Content-Type": "application/json" },
-        body: JSON.stringify({ type: "signup", email: body.email.trim() }), cache: "no-store",
+        body: JSON.stringify({ type: "signup", email: body.email.trim(), options: { emailRedirectTo: new URL("/auth/confirm", request.url).origin } }), cache: "no-store",
       });
       if (!authResponse.ok) return NextResponse.json({ error: await readAuthError(authResponse) }, { status: authResponse.status });
       return NextResponse.json({ ok: true });
