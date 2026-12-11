@@ -11,7 +11,11 @@ export const runtime = "nodejs";
 const MAX_AUTH_BODY_BYTES = 16_384;
 
 async function readAuthError(response: Response) {
-  await response.json().catch(() => ({}));
+  const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
+  const detail = String(payload.msg || payload.message || payload.error_description || payload.error || "").toLowerCase();
+  if (detail.includes("email not confirmed") || detail.includes("email_not_confirmed")) {
+    return "Seu e-mail ainda não foi confirmado. Abra a mensagem de confirmação que enviamos ou solicite um novo link.";
+  }
   if (response.status === 400 || response.status === 401) return "E-mail, senha ou dados de autenticação inválidos.";
   if (response.status === 422) return "Os dados informados não atendem aos requisitos da conta.";
   if (response.status === 429) return "Muitas tentativas em pouco tempo. Aguarde antes de tentar novamente.";
@@ -109,6 +113,18 @@ export async function POST(request: NextRequest) {
       });
       if (data.access_token && data.refresh_token) setSessionCookies(response, data);
       return response;
+    }
+
+    if (action === "resend-confirmation") {
+      if (typeof body.email !== "string" || !body.email.trim()) {
+        return NextResponse.json({ error: "Informe um endereço de e-mail válido." }, { status: 400 });
+      }
+      const authResponse = await fetch(`${url}/auth/v1/resend`, {
+        method: "POST", headers: { apikey: key, "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "signup", email: body.email.trim() }), cache: "no-store",
+      });
+      if (!authResponse.ok) return NextResponse.json({ error: await readAuthError(authResponse) }, { status: authResponse.status });
+      return NextResponse.json({ ok: true });
     }
 
     if (action === "recovery") {
