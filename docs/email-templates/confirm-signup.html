@@ -15,10 +15,10 @@
         <h1 style="margin:0 0 16px;font-size:28px;line-height:1.2;color:#ffffff;">Confirme seu e-mail</h1>
         <p style="margin:0 0 26px;font-size:15px;line-height:1.65;color:#d1d5db;">Olá! Sua conta NEXO está quase pronta. Para confirmar que este endereço de e-mail é seu e liberar o acesso, clique no botão abaixo.</p>
         <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 26px;"><tr><td style="border-radius:10px;background:#e5e7eb;">
-          <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:15px 26px;color:#17181c;text-decoration:none;font-size:14px;font-weight:700;">Confirmar meu e-mail</a>
+          <a href="{{ .RedirectTo }}/auth/confirm?token_hash={{ .TokenHash }}&type=email" style="display:inline-block;padding:15px 26px;color:#17181c;text-decoration:none;font-size:14px;font-weight:700;">Confirmar meu e-mail</a>
         </td></tr></table>
         <p style="margin:0 0 10px;font-size:13px;line-height:1.6;color:#9ca3af;">Se o botão não funcionar, copie e cole este endereço no navegador:</p>
-        <p style="margin:0 0 26px;font-size:12px;line-height:1.6;word-break:break-all;"><a href="{{ .ConfirmationURL }}" style="color:#cbd5e1;">{{ .ConfirmationURL }}</a></p>
+        <p style="margin:0 0 26px;font-size:12px;line-height:1.6;word-break:break-all;"><a href="{{ .RedirectTo }}/auth/confirm?token_hash={{ .TokenHash }}&type=email" style="color:#cbd5e1;">{{ .RedirectTo }}/auth/confirm?token_hash={{ .TokenHash }}&type=email</a></p>
         <div style="height:1px;background:#303238;margin:0 0 20px;"></div>
         <p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#9ca3af;">Se você não criou uma conta no NEXO, ignore esta mensagem. Nenhuma conta será liberada sem a confirmação do endereço.</p>
         <p style="margin:0;font-size:12px;color:#71717a;">NEXO · Gestão Pessoal</p>
