@@ -23,6 +23,8 @@ export default function AuthForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [confirmationPending, setConfirmationPending] = useState(false);
+  const [resending, setResending] = useState(false);
 
   function getPostLoginDestination() {
     const requested = new URLSearchParams(window.location.search).get("next");
@@ -61,8 +63,10 @@ export default function AuthForm({
         if (!signupEnabled) throw new Error("O cadastro público está temporariamente fechado.");
         if (password.length < 8) throw new Error("A senha precisa ter pelo menos 8 caracteres.");
         const confirmationRequired = await signUp(email.trim(), password, name.trim());
-        if (confirmationRequired) setMessage("Conta criada. Verifique seu e-mail para confirmar o cadastro e depois entre no NEXO.");
-        else router.replace("/");
+        if (confirmationRequired) {
+          setConfirmationPending(true);
+          setMessage(`Conta criada! Enviamos um link de confirmação para ${email.trim()}. Abra o e-mail e confirme seu endereço antes de entrar no NEXO. Confira também a caixa de spam.`);
+        } else router.replace("/");
       } else if (mode === "recovery") {
         await sendPasswordReset(email.trim());
         setMessage("Se o endereço estiver cadastrado, você receberá um e-mail com as instruções para redefinir a senha.");
@@ -77,6 +81,25 @@ export default function AuthForm({
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Não foi possível concluir. Tente novamente.");
     } finally { setBusy(false); }
+  }
+
+  async function resendConfirmation() {
+    setResending(true);
+    setError("");
+    try {
+      const response = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "resend-confirmation", email: email.trim() }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Não foi possível reenviar o e-mail.");
+      setMessage("Se o cadastro estiver pendente, um novo link de confirmação será enviado. Confira sua caixa de entrada e o spam.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Não foi possível reenviar. Tente novamente.");
+    } finally {
+      setResending(false);
+    }
   }
 
   if (mode === "signup" && !signupEnabled) {
@@ -115,6 +138,13 @@ export default function AuthForm({
           {mode === "reset" && <label>Confirmar nova senha<input type="password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} required minLength={8} autoComplete="new-password" /></label>}
           <button type="submit" disabled={busy || (mode === "reset" && loading)}>{busy ? "Aguarde..." : mode === "login" ? "Entrar" : mode === "signup" ? "Criar conta" : mode === "recovery" ? "Enviar link de recuperação" : "Salvar nova senha"}</button>
         </form>
+        {mode === "signup" && confirmationPending && (
+          <div className="nexo-auth-links" aria-live="polite">
+            <button type="button" onClick={resendConfirmation} disabled={resending || !email.trim()}>
+              {resending ? "Reenviando..." : "Reenviar e-mail de confirmação"}
+            </button>
+          </div>
+        )}
         <div className="nexo-auth-links">
           {mode === "login" && <><Link href="/recuperar-senha">Esqueci minha senha</Link><span>{signupEnabled ? <>Não tem uma conta? <Link href="/cadastro">Criar conta</Link></> : "Cadastro público temporariamente fechado."}</span></>}
           {mode === "signup" && <span>Já possui uma conta? <Link href="/entrar">Entrar</Link></span>}
