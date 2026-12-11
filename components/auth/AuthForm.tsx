@@ -45,6 +45,18 @@ export default function AuthForm({
     }
   }, [mode, session]);
 
+  useEffect(() => {
+    if (mode !== "login") return;
+    const confirmation = new URLSearchParams(window.location.search).get("confirmacao");
+    if (confirmation === "sucesso") {
+      setMessage("E-mail confirmado com sucesso. Sua conta está pronta para entrar.");
+    } else if (confirmation === "expirada" || confirmation === "invalida") {
+      setError("Este link de confirmação é inválido ou expirou. Solicite um novo e-mail de confirmação.");
+    } else if (confirmation === "erro") {
+      setError("Não foi possível confirmar seu e-mail agora. Tente novamente ou solicite outro link.");
+    }
+  }, [mode]);
+
   const titles = {
     login: ["Acesse sua conta", "Entre para acessar seus dados e sincronizar seus dispositivos."],
     signup: ["Crie sua conta", "Sua conta protege e mantém seus dados disponíveis entre dispositivos."],
