@@ -18,7 +18,7 @@ export default function manifest(): MetadataRoute.Manifest {
     icons: [
       { src: "/icons/nexo-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/nexo-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icons/nexo-512.png", sizes: "512x512", type: "image/svg+xml", purpose: "maskable" },
+      { src: "/icons/nexo-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }
