@@ -89,6 +89,29 @@ export async function POST(request: NextRequest) {
       if (action === "signup" && (typeof body.password !== "string" || body.password.length < 8)) {
         return NextResponse.json({ error: "A senha precisa ter pelo menos 8 caracteres." }, { status: 400 });
       }
+      const fullName = typeof body.fullName === "string" ? body.fullName.trim().replace(/\s+/g, " ") : "";
+      const birthDate = typeof body.birthDate === "string" ? body.birthDate.trim() : "";
+      const profession = typeof body.profession === "string" ? body.profession.trim() : "";
+      const monthlyIncome = body.monthlyIncome === null || body.monthlyIncome === undefined || body.monthlyIncome === ""
+        ? null
+        : Number(body.monthlyIncome);
+      if (action === "signup") {
+        if (fullName.length < 3 || fullName.length > 120 || fullName.split(" ").length < 2) {
+          return NextResponse.json({ error: "Informe seu nome completo (nome e sobrenome)." }, { status: 400 });
+        }
+        const parsedBirthDate = new Date(`${birthDate}T00:00:00.000Z`);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || Number.isNaN(parsedBirthDate.getTime()) ||
+            parsedBirthDate.toISOString().slice(0, 10) !== birthDate ||
+            birthDate > new Date().toISOString().slice(0, 10)) {
+          return NextResponse.json({ error: "Informe uma data de nascimento válida." }, { status: 400 });
+        }
+        if (profession.length > 100) {
+          return NextResponse.json({ error: "A profissão deve ter no máximo 100 caracteres." }, { status: 400 });
+        }
+        if (monthlyIncome !== null && (!Number.isFinite(monthlyIncome) || monthlyIncome <= 0 || monthlyIncome > 1000000)) {
+          return NextResponse.json({ error: "Informe um salário mensal válido ou deixe o campo em branco." }, { status: 400 });
+        }
+      }
       if (typeof body.email !== "string" || !body.email.trim()) {
         return NextResponse.json({ error: "Informe um endereço de e-mail válido." }, { status: 400 });
       }
@@ -98,7 +121,17 @@ export async function POST(request: NextRequest) {
         : `${url}/auth/v1/signup?redirect_to=${encodeURIComponent(new URL("/auth/confirm", request.url).origin)}`;
       const payload = action === "login"
         ? { email, password: body.password }
-        : { email, password: body.password, data: { display_name: body.displayName } };
+        : {
+            email,
+            password: body.password,
+            data: {
+              display_name: fullName,
+              full_name: fullName,
+              birth_date: birthDate,
+              profession: profession || null,
+              monthly_income_cents: monthlyIncome === null ? null : Math.round(monthlyIncome * 100),
+            },
+          };
       const authResponse = await fetch(endpoint, {
         method: "POST", headers: { apikey: key, "Content-Type": "application/json" },
         body: JSON.stringify(payload), cache: "no-store",
@@ -107,9 +140,33 @@ export async function POST(request: NextRequest) {
       const data = await authResponse.json();
       const user = data.user || (data.id ? data : data.access_token ? await fetchSupabaseUser(data.access_token) : null);
       const hasSession = Boolean(data.access_token && data.refresh_token && user);
+      let profileSaved = action !== "signup";
+      if (action === "signup" && hasSession) {
+        const profileResponse = await fetch(`${url}/rest/v1/nexo_profiles`, {
+          method: "POST",
+          headers: {
+            apikey: key,
+            Authorization: `Bearer ${data.access_token}`,
+            "Content-Type": "application/json",
+            Prefer: "resolution=merge-duplicates,return=minimal",
+          },
+          body: JSON.stringify({
+            user_id: user.id,
+            display_name: fullName,
+            full_name: fullName,
+            birth_date: birthDate,
+            profession: profession || null,
+            monthly_income_cents: monthlyIncome === null ? null : Math.round(monthlyIncome * 100),
+            timezone: "America/Sao_Paulo",
+          }),
+          cache: "no-store",
+        });
+        profileSaved = profileResponse.ok;
+      }
       const response = NextResponse.json({
         session: hasSession ? { user, expires_at: Math.floor(Date.now() / 1000) + Number(data.expires_in || 3600) } : null,
         confirmationRequired: !hasSession,
+        profileSaved,
       });
       if (data.access_token && data.refresh_token) setSessionCookies(response, data);
       return response;
