@@ -100,9 +100,10 @@ export async function POST(request: NextRequest) {
           return NextResponse.json({ error: "Informe seu nome completo (nome e sobrenome)." }, { status: 400 });
         }
         const parsedBirthDate = new Date(`${birthDate}T00:00:00.000Z`);
+        const todayInBrazil = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
         if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || Number.isNaN(parsedBirthDate.getTime()) ||
             parsedBirthDate.toISOString().slice(0, 10) !== birthDate ||
-            birthDate > new Date().toISOString().slice(0, 10)) {
+            birthDate > todayInBrazil) {
           return NextResponse.json({ error: "Informe uma data de nascimento válida." }, { status: 400 });
         }
         if (profession.length > 100) {
