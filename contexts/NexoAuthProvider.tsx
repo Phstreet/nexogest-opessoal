@@ -13,7 +13,7 @@ type AuthContextValue = {
   session: NexoSession | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, displayName: string) => Promise<boolean>;
+  signUp: (email: string, password: string, profile: { fullName: string; birthDate: string; profession?: string; monthlyIncome?: string | null }) => Promise<{ confirmationRequired: boolean; profileSaved: boolean }>;
   signOut: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
   changePassword: (password: string) => Promise<void>;
@@ -102,10 +102,10 @@ export function NexoAuthProvider({ children }: { children: ReactNode }) {
     session,
     loading,
     async signIn(email, password) { setSession(await signInWithPassword(email, password)); },
-    async signUp(email, password, displayName) {
-      const result = await signUpWithPassword(email, password, displayName);
+    async signUp(email, password, profile) {
+      const result = await signUpWithPassword(email, password, profile);
       setSession(result.session);
-      return result.confirmationRequired;
+      return { confirmationRequired: result.confirmationRequired, profileSaved: result.profileSaved };
     },
     async signOut() {
       try { await signOutSession(); }
