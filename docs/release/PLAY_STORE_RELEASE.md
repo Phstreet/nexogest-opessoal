@@ -4,7 +4,7 @@
 
 O NEXO é uma aplicação Next.js hospedada. A rota recomendada para Android é uma **Trusted Web Activity (TWA)**, gerada com Bubblewrap, que abre o NEXO em tela cheia usando o navegador confiável do Android. Isso evita manter uma segunda implementação Android das telas e mantém os dados no Supabase.
 
-A TWA só deve ser criada depois de o domínio público definitivo estar ativo, com HTTPS, PWA validada e Digital Asset Links configurado. O domínio previsto para o produto é `https://nexopessoal.com`; confirme que ele está conectado à Vercel antes de executar os comandos.
+A TWA só deve ser criada depois de o domínio público definitivo estar ativo, com HTTPS, PWA validada e Digital Asset Links configurado. O domínio previsto para o produto é `https://nexopessoal.com`. **Na revisão de 12/12/2026, ele ainda não aparece conectado ao projeto NEXO na Vercel.** Antes de executar os comandos, conecte o domínio ao projeto, configure os registros DNS no registrador e confirme HTTPS e verificação. Não use o endereço temporário `vercel.app` como domínio definitivo da TWA.
 
 ## 1. Pré-requisitos
 
