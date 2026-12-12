@@ -43,3 +43,34 @@ test("PWA: páginas públicas de privacidade, termos, exclusão e offline não e
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
   }
 });
+
+test("PWA: exclusão exige confirmação do e-mail e limpa dados locais após sucesso", async ({ page }) => {
+  const email = "tester@nexo.example";
+  let deletionBody: Record<string, unknown> | null = null;
+
+  await page.addInitScript(() => {
+    localStorage.setItem("nexo_profile", JSON.stringify({ fullName: "Conta de teste" }));
+    localStorage.setItem("nexo-theme", "dark");
+  });
+  await page.route("**/api/auth", async (route) => {
+    await route.fulfill({ json: { session: { user: { id: "test-user", email }, expires_at: Math.floor(Date.now() / 1000) + 3600 } } });
+  });
+  await page.route("**/api/account/delete", async (route) => {
+    deletionBody = route.request().postDataJSON() as Record<string, unknown>;
+    await route.fulfill({ json: { ok: true } });
+  });
+
+  await page.goto("/excluir-conta");
+  await expect(page.getByText(email)).toBeVisible();
+  const submit = page.getByRole("button", { name: "Excluir permanentemente" });
+  await expect(submit).toBeDisabled();
+  await page.getByLabel("Digite o e-mail da conta para confirmar").fill(email);
+  await expect(submit).toBeEnabled();
+  await submit.click();
+
+  await expect(page).toHaveURL(/conta=excluida/);
+  expect(deletionBody).toEqual({ confirmationEmail: email });
+  const localKeys = await page.evaluate(() => Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)));
+  expect(localKeys).not.toContain("nexo_profile");
+  expect(localKeys).toContain("nexo-theme");
+});
