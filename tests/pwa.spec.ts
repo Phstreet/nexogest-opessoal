@@ -78,3 +78,24 @@ test("PWA: exclusão exige confirmação do e-mail e limpa dados locais após su
   expect(localKeys).not.toContain("nexo_profile");
   expect(localKeys).not.toContain("nexo-theme");
 });
+
+test("Android TWA: assetlinks não publica certificado fictício e valida a configuração", async ({ request }) => {
+  const response = await request.get("/.well-known/assetlinks.json");
+  const payload = await response.json();
+
+  if (response.status() === 503) {
+    expect(payload.error).toBe("assetlinks_not_configured");
+    expect(JSON.stringify(payload)).not.toMatch(/SUBSTITUIR|EXEMPLO|000000/);
+    return;
+  }
+
+  expect(response.status()).toBe(200);
+  expect(payload).toHaveLength(1);
+  expect(payload[0].relation).toContain("delegate_permission/common.handle_all_urls");
+  expect(payload[0].target.namespace).toBe("android_app");
+  expect(payload[0].target.package_name).toMatch(/^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$/);
+  expect(payload[0].target.sha256_cert_fingerprints.length).toBeGreaterThan(0);
+  for (const fingerprint of payload[0].target.sha256_cert_fingerprints) {
+    expect(fingerprint).toMatch(/^(?:[A-F0-9]{2}:){31}[A-F0-9]{2}$/);
+  }
+});
