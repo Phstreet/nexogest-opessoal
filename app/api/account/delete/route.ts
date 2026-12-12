@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "O e-mail informado não corresponde à conta autenticada." }, { status: 400 });
     }
 
-    const cookieResponse = NextResponse.next();
+    // Remover também arquivos de avatar pelo Storage API, antes de apagar a identidade.\n    const avatarStorage = supabase.storage.from("nexo-avatars");\n    const { data: avatarObjects, error: avatarListError } = await avatarStorage.list(authData.user.id, { limit: 1000 });\n    if (avatarListError) {\n      return NextResponse.json({ error: "Não foi possível preparar a exclusão dos arquivos da conta. Tente novamente." }, { status: 500 });\n    }\n    const avatarPaths = (avatarObjects || [])\n      .filter((object) => Boolean(object.id || object.metadata))\n      .map((object) => `${authData.user.id}/${object.name}`);\n    if (avatarPaths.length) {\n      const { error: avatarDeleteError } = await avatarStorage.remove(avatarPaths);\n      if (avatarDeleteError) {\n        return NextResponse.json({ error: "Não foi possível remover os arquivos vinculados à conta. Tente novamente." }, { status: 500 });\n      }\n    }\n\n    const cookieResponse = NextResponse.next();
     const accessToken = await getValidAccessToken(request, cookieResponse);
     if (!accessToken) {
       return copyResponseCookies(
