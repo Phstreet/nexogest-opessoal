@@ -41,11 +41,21 @@ export async function signInWithPassword(email: string, password: string) {
   return result.session;
 }
 
-export async function signUpWithPassword(email: string, password: string, displayName: string) {
-  const result = await request<{ session: NexoSession | null; confirmationRequired: boolean }>("/api/auth", "POST", {
-    action: "signup", email, password, displayName,
+export type NexoSignupProfile = {
+  fullName: string;
+  birthDate: string;
+  profession?: string;
+  monthlyIncome?: string | null;
+};
+
+export async function signUpWithPassword(email: string, password: string, profile: NexoSignupProfile) {
+  return request<{ session: NexoSession | null; confirmationRequired: boolean; profileSaved: boolean }>("/api/auth", "POST", {
+    action: "signup", email, password,
+    fullName: profile.fullName,
+    birthDate: profile.birthDate,
+    profession: profile.profession || null,
+    monthlyIncome: profile.monthlyIncome || null,
   });
-  return result;
 }
 
 export async function signOutSession() {
