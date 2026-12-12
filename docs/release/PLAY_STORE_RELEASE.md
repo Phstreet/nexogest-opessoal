@@ -72,7 +72,14 @@ O conteúdo deve seguir exatamente os dados gerados para o pacote e certificado:
 ]
 ```
 
-Não publique o placeholder. Use a impressão digital correta do certificado de assinatura do app distribuído pela Google Play (incluindo a chave de assinatura de apps da Play, quando aplicável). Teste o arquivo publicamente e valide a associação do domínio antes de enviar o AAB.
+Você também pode gerar o arquivo com o próprio Bubblewrap após configurar o projeto:
+
+```bash
+bubblewrap fingerprint list
+bubblewrap fingerprint generateAssetLinks --output=assetlinks.json
+```
+
+Publique o arquivo gerado em `public/.well-known/assetlinks.json` (ou no diretório equivalente do domínio). Não publique placeholders. Use a impressão digital correta do certificado de assinatura do app distribuído pela Google Play (incluindo a chave de assinatura de apps da Play, quando aplicável). Teste o arquivo publicamente e valide a associação do domínio antes de enviar o AAB.
 
 ## 5. Play Console
 
