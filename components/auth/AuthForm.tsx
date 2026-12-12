@@ -87,8 +87,7 @@ export default function AuthForm({
           setConfirmationPending(true);
           setMessage(`Conta criada! A confirmação por e-mail ainda está ativa neste ambiente. Será necessário confirmar ${email.trim()} para entrar.`);
         } else if (!result.profileSaved) {
-          setMessage("Conta criada e acesso liberado, mas não foi possível salvar todos os dados do perfil. Atualize suas informações após entrar.");
-          router.replace("/");
+          setMessage("Conta criada e acesso liberado, mas não foi possível salvar todos os dados do perfil. Use o link abaixo para entrar e atualizar suas informações.");
         } else router.replace("/");
       } else if (mode === "recovery") {
         await sendPasswordReset(email.trim());
@@ -157,7 +156,7 @@ export default function AuthForm({
         <form onSubmit={submit}>
           {mode === "signup" && <>
             <label>Nome completo<input value={fullName} onChange={(event) => setFullName(event.target.value)} required minLength={3} maxLength={120} autoComplete="name" placeholder="Seu nome e sobrenome" /></label>
-            <label>Data de nascimento<input type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} required max={new Date().toISOString().slice(0, 10)} autoComplete="bday" /></label>
+            <label>Data de nascimento<input type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} required max={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)} autoComplete="bday" /></label>
             <label>Profissão <span>(opcional)</span><input value={profession} onChange={(event) => setProfession(event.target.value)} maxLength={100} autoComplete="organization-title" placeholder="Ex.: Analista administrativo" /></label>
             <label>Salário mensal <span>(opcional)</span><input type="number" value={monthlyIncome} onChange={(event) => setMonthlyIncome(event.target.value)} min="0.01" max="1000000" step="0.01" inputMode="decimal" placeholder="R$ 0,00" /></label>
           </>}
