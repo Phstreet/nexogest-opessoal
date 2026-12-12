@@ -50,7 +50,7 @@ export default function AuthForm({
 
   useEffect(() => {
     if (mode !== "login") return;
-    const confirmation = new URLSearchParams(window.location.search).get("confirmacao");
+    const params = new URLSearchParams(window.location.search);\n    const confirmation = params.get("confirmacao");\n    if (params.get("conta") === "excluida") {\n      setMessage("Sua conta NEXO e os dados associados foram excluídos.");\n      return;\n    }
     if (confirmation === "sucesso") {
       setMessage("E-mail confirmado com sucesso. Sua conta está pronta para entrar.");
     } else if (confirmation === "expirada" || confirmation === "invalida") {
