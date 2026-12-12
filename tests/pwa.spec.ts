@@ -76,5 +76,5 @@ test("PWA: exclusão exige confirmação do e-mail e limpa dados locais após su
   expect(deletionBody).toEqual({ confirmationEmail: email });
   const localKeys = await page.evaluate(() => Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)));
   expect(localKeys).not.toContain("nexo_profile");
-  expect(localKeys).toContain("nexo-theme");
+  expect(localKeys).not.toContain("nexo-theme");
 });
