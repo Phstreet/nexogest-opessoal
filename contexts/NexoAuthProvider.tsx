@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import {
   getCurrentSession, signInWithPassword, signOutSession, signUpWithPassword,
   requestPasswordReset, updatePassword, setRecoverySession,
@@ -11,7 +13,7 @@ type AuthContextValue = {
   session: NexoSession | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, displayName: string) => Promise<boolean>;
+  signUp: (email: string, password: string, profile: { fullName: string; birthDate: string; profession?: string; monthlyIncome?: string | null }) => Promise<{ confirmationRequired: boolean; profileSaved: boolean }>;
   signOut: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
   changePassword: (password: string) => Promise<void>;
@@ -31,6 +33,37 @@ export function NexoAuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    let unsubscribeAuth: (() => void) | undefined;
+
+    // O SDK acompanha INITIAL_SESSION e TOKEN_REFRESHED no cookie SSR.
+    // O fluxo HttpOnly legado continua como fallback durante a migração.
+    try {
+      const { data: { subscription } } = createSupabaseBrowserClient().auth.onAuthStateChange(
+        (event: AuthChangeEvent, authSession: Session | null) => {
+          if (event === "SIGNED_OUT") {
+            setSession(null);
+            setLoading(false);
+            return;
+          }
+
+          if (authSession?.user) {
+            setSession({
+              user: {
+                id: authSession.user.id,
+                email: authSession.user.email,
+                user_metadata: authSession.user.user_metadata,
+              },
+              expires_at: authSession.expires_at ??
+                Math.floor(Date.now() / 1000) + (authSession.expires_in ?? 3600),
+            });
+          }
+        },
+      );
+      unsubscribeAuth = () => subscription.unsubscribe();
+    } catch {
+      // Sem as variáveis públicas do SDK, o cliente HttpOnly antigo segue funcional.
+    }
+
     async function initialize() {
       const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
       const accessToken = hash.get("access_token");
@@ -52,7 +85,11 @@ export function NexoAuthProvider({ children }: { children: ReactNode }) {
     void initialize();
     const refreshOnFocus = () => { if (document.visibilityState === "visible") void loadSession(); };
     window.addEventListener("focus", refreshOnFocus);
-    return () => { active = false; window.removeEventListener("focus", refreshOnFocus); };
+    return () => {
+      active = false;
+      unsubscribeAuth?.();
+      window.removeEventListener("focus", refreshOnFocus);
+    };
   }, [loadSession]);
 
   useEffect(() => {
@@ -65,10 +102,10 @@ export function NexoAuthProvider({ children }: { children: ReactNode }) {
     session,
     loading,
     async signIn(email, password) { setSession(await signInWithPassword(email, password)); },
-    async signUp(email, password, displayName) {
-      const result = await signUpWithPassword(email, password, displayName);
+    async signUp(email, password, profile) {
+      const result = await signUpWithPassword(email, password, profile);
       setSession(result.session);
-      return result.confirmationRequired;
+      return { confirmationRequired: result.confirmationRequired, profileSaved: result.profileSaved };
     },
     async signOut() {
       try { await signOutSession(); }

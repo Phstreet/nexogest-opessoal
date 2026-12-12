@@ -31,7 +31,22 @@ export function addRecurrenceDate(dateString: string, frequency: RecurrenceFrequ
   return [result.getFullYear(), String(result.getMonth() + 1).padStart(2, "0"), String(result.getDate()).padStart(2, "0")].join("-");
 }
 
-/** Retorna ocorrências futuras sem gravar dados; o chamador persiste a coleção completa no Supabase. */
+function belongsToSameLegacySeries(candidate: Transaction, original: Transaction): boolean {
+  return (
+    !candidate.recurrenceGroupId &&
+    candidate.description.trim().toLocaleLowerCase("pt-BR") === original.description.trim().toLocaleLowerCase("pt-BR") &&
+    candidate.type === original.type &&
+    Number(candidate.amount) === Number(original.amount) &&
+    (candidate.account || "") === (original.account || "") &&
+    (candidate.destinationAccount || "") === (original.destinationAccount || "") &&
+    (candidate.category || "") === (original.category || "") &&
+    (candidate.subcategory || "") === (original.subcategory || "") &&
+    (candidate.paymentMethod || "") === (original.paymentMethod || "") &&
+    candidate.recurrence === original.recurrence
+  );
+}
+
+/** Retorna ocorrências futuras sem gravar dados; cada série usa um identificador estável. */
 export function generateRecurrences(
   original: Transaction,
   frequency: RecurrenceFrequency,
@@ -42,15 +57,20 @@ export function generateRecurrences(
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 120) {
     throw new Error("A quantidade deve estar entre 1 e 120.");
   }
+
+  const groupId = original.recurrenceGroupId || `recorrencia-${original.id}`;
   const generated: Transaction[] = [];
   let nextDate = original.date;
+
   for (let index = 0; index < quantity; index += 1) {
     nextDate = addRecurrenceDate(nextDate, frequency);
-    const exists = existingTransactions.some((item) =>
-      item.description.trim().toLowerCase() === original.description.trim().toLowerCase() &&
-      item.type === original.type && item.date === nextDate && item.recurrence === frequency
-    );
+    const exists = existingTransactions.some((item) => {
+      if (item.date !== nextDate) return false;
+      if (item.recurrenceGroupId) return item.recurrenceGroupId === groupId;
+      return belongsToSameLegacySeries(item, original);
+    });
     if (exists) continue;
+
     let id = Date.now() + index + 1;
     while (existingTransactions.some((item) => item.id === id) || generated.some((item) => item.id === id)) id += 1;
     generated.push({
@@ -60,6 +80,7 @@ export function generateRecurrences(
       status: "Pendente",
       settledAmount: undefined,
       recurrence: frequency,
+      recurrenceGroupId: groupId,
       createdAt: new Date().toISOString(),
       updatedAt: undefined,
     });
@@ -67,14 +88,21 @@ export function generateRecurrences(
   return generated;
 }
 
+/**
+ * Remove somente ocorrências futuras de uma série identificada por recurrenceGroupId.
+ * Sem identificador de série, não exclui nada: descrição não é chave segura.
+ */
 export function deleteFutureRecurrences(
   transactions: Transaction[],
-  description: string,
+  recurrenceGroupId: string,
   fromDate: string
 ): Transaction[] {
+  if (!recurrenceGroupId.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(fromDate)) {
+    return transactions;
+  }
+
   return transactions.filter((item) => !(
-    item.description === description &&
-    Boolean(item.recurrence) &&
+    item.recurrenceGroupId === recurrenceGroupId &&
     Boolean(item.date && item.date >= fromDate)
   ));
 }

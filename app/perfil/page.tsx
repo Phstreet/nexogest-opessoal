@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import AppLayout from "@/components/layout/AppLayout";
+import AdminUsersPanel from "@/components/profile/AdminUsersPanel";
 import { useNexoAuth } from "@/contexts/NexoAuthProvider";
 import {
   fetchRemoteCollections,
@@ -171,6 +172,9 @@ export default function PerfilPage() {
               </div>
               <div className="profile-status"><span /> Conta conectada</div>
             </section>
+
+            {session.user.email?.toLowerCase() === "paulo.adm332@gmail.com" && <AdminUsersPanel />}
+
 
             {message && <div className="profile-feedback success" role="status">{message}</div>}
             {error && <div className="profile-feedback error" role="alert">{error}</div>}

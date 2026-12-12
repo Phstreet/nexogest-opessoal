@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Confirme seu e-mail | NEXO</title>
+  </head>
+  <body style="margin:0;padding:32px 16px;background:#101114;color:#f4f4f5;font-family:Arial,Helvetica,sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#17181c;border:1px solid #303238;border-radius:18px;overflow:hidden;">
+      <tr><td style="padding:36px 36px 12px;">
+        <div style="font-size:24px;font-weight:800;letter-spacing:4px;color:#f4f4f5;">
+          <span style="display:inline-block;width:36px;height:36px;line-height:36px;text-align:center;background:#e5e7eb;color:#17181c;border-radius:9px;letter-spacing:0;margin-right:10px;">N</span>NEXO
+        </div>
+        <p style="margin:34px 0 10px;font-size:11px;letter-spacing:3px;color:#9ca3af;">GESTÃO PESSOAL</p>
+        <h1 style="margin:0 0 16px;font-size:28px;line-height:1.2;color:#ffffff;">Confirme seu e-mail</h1>
+        <p style="margin:0 0 26px;font-size:15px;line-height:1.65;color:#d1d5db;">Olá! Sua conta NEXO está quase pronta. Para confirmar que este endereço de e-mail é seu e liberar o acesso, clique no botão abaixo.</p>
+        <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 26px;"><tr><td style="border-radius:10px;background:#e5e7eb;">
+          <a href="{{ .RedirectTo }}/auth/confirm?token_hash={{ .TokenHash }}&type=email" style="display:inline-block;padding:15px 26px;color:#17181c;text-decoration:none;font-size:14px;font-weight:700;">Confirmar meu e-mail</a>
+        </td></tr></table>
+        <p style="margin:0 0 10px;font-size:13px;line-height:1.6;color:#9ca3af;">Se o botão não funcionar, copie e cole este endereço no navegador:</p>
+        <p style="margin:0 0 26px;font-size:12px;line-height:1.6;word-break:break-all;"><a href="{{ .RedirectTo }}/auth/confirm?token_hash={{ .TokenHash }}&type=email" style="color:#cbd5e1;">{{ .RedirectTo }}/auth/confirm?token_hash={{ .TokenHash }}&type=email</a></p>
+        <div style="height:1px;background:#303238;margin:0 0 20px;"></div>
+        <p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#9ca3af;">Se você não criou uma conta no NEXO, ignore esta mensagem. Nenhuma conta será liberada sem a confirmação do endereço.</p>
+        <p style="margin:0;font-size:12px;color:#71717a;">NEXO · Gestão Pessoal</p>
+      </td></tr>
+    </table>
+  </body>
+</html>
