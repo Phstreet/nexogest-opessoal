@@ -12,14 +12,38 @@ const MAX_AUTH_BODY_BYTES = 16_384;
 
 async function readAuthError(response: Response) {
   const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
+  const code = String(payload.code || payload.error_code || "").toLowerCase();
   const detail = String(payload.msg || payload.message || payload.error_description || payload.error || "").toLowerCase();
-  if (detail.includes("email not confirmed") || detail.includes("email_not_confirmed")) {
+
+  // Mensagens específicas para erros conhecidos do Supabase Auth, sem expor payloads ou dados sensíveis.
+  if (code === "email_not_confirmed" || detail.includes("email not confirmed")) {
     return "Seu e-mail ainda não foi confirmado. Abra a mensagem de confirmação que enviamos ou solicite um novo link.";
   }
-  if (response.status === 400 || response.status === 401) return "E-mail, senha ou dados de autenticação inválidos.";
-  if (response.status === 422) return "Os dados informados não atendem aos requisitos da conta.";
-  if (response.status === 429) return "Muitas tentativas em pouco tempo. Aguarde antes de tentar novamente.";
-  return "Não foi possível concluir a solicitação. Tente novamente mais tarde.";
+  if (["user_already_exists", "email_exists"].includes(code) || detail.includes("already registered") || detail.includes("already exists")) {
+    return "Este e-mail já possui uma conta. Acesse Entrar ou use a recuperação de senha.";
+  }
+  if (["invalid_email", "email_address_invalid"].includes(code) || detail.includes("invalid email")) {
+    return "O endereço de e-mail informado não é válido. Confira e tente novamente.";
+  }
+  if (["weak_password", "password_too_short"].includes(code) || detail.includes("password should") || detail.includes("password is too")) {
+    return "A senha não atende aos requisitos de segurança. Use uma senha mais forte, com pelo menos 8 caracteres.";
+  }
+  if (["signup_disabled", "email_provider_disabled"].includes(code) || detail.includes("signups not allowed") || detail.includes("signup is disabled")) {
+    return "O cadastro por e-mail está desabilitado nas configurações de autenticação do NEXO-BETA.";
+  }
+  if (["captcha_failed", "captcha_required"].includes(code) || detail.includes("captcha")) {
+    return "A validação antirrobô do cadastro não foi concluída. Atualize a página e tente novamente.";
+  }
+  if (["over_email_send_rate_limit", "over_request_rate_limit"].includes(code) || response.status === 429) {
+    return "Muitas tentativas em pouco tempo. Aguarde alguns minutos antes de tentar novamente.";
+  }
+  if (detail.includes("redirect_to") || detail.includes("redirect url") || detail.includes("not allowed")) {
+    return "O endereço de retorno do cadastro não está autorizado no Supabase. A configuração do redirecionamento precisa ser corrigida.";
+  }
+  if (response.status === 400 || response.status === 401 || response.status === 422) {
+    return "O Supabase recusou os dados do cadastro. Confira o e-mail e a senha e tente novamente; se persistir, a causa será registrada para diagnóstico.";
+  }
+  return "Não foi possível concluir a solicitação de autenticação. Tente novamente mais tarde.";
 }
 
 export async function GET() {
@@ -137,7 +161,15 @@ export async function POST(request: NextRequest) {
         method: "POST", headers: { apikey: key, "Content-Type": "application/json" },
         body: JSON.stringify(payload), cache: "no-store",
       });
-      if (!authResponse.ok) return NextResponse.json({ error: await readAuthError(authResponse) }, { status: authResponse.status });
+      if (!authResponse.ok) {
+        const errorPayload = await authResponse.clone().json().catch(() => ({})) as Record<string, unknown>;
+        console.warn("NEXO_AUTH_UPSTREAM_REJECTED", {
+          action,
+          status: authResponse.status,
+          code: String(errorPayload.code || errorPayload.error_code || "unknown").slice(0, 80),
+        });
+        return NextResponse.json({ error: await readAuthError(authResponse) }, { status: authResponse.status });
+      }
       const data = await authResponse.json();
       const user = data.user || (data.id ? data : data.access_token ? await fetchSupabaseUser(data.access_token) : null);
       const hasSession = Boolean(data.access_token && data.refresh_token && user);
