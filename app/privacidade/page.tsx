@@ -11,7 +11,7 @@ const headingStyle = { margin: "30px 0 8px", fontSize: 19 };
 const paragraphStyle = { color: "#b8bac2" };
 const linkStyle = { color: "#d8dce4", textDecoration: "underline", textUnderlineOffset: 3 };
 
-export default function PrivacyPage() {
+export default function PrivacyPage() {\n  const legalOperator = process.env.NEXO_LEGAL_OPERATOR?.trim();\n  const privacyContactEmail = process.env.NEXO_PRIVACY_EMAIL?.trim();
   return (
     <main style={mainStyle}>
       <article style={articleStyle}>
@@ -57,7 +57,7 @@ export default function PrivacyPage() {
         <p style={paragraphStyle}>Esta política pode ser atualizada para refletir mudanças funcionais, técnicas ou legais. A versão vigente ficará disponível nesta página, com a data da última atualização.</p>
 
         <h2 style={headingStyle}>10. Contato sobre privacidade</h2>
-        <p style={paragraphStyle}>Antes da publicação comercial, esta seção deve ser completada com a identificação do responsável pelo NEXO e um canal de contato funcional para solicitações de privacidade. Enquanto isso, utilize a opção de exclusão de conta disponível nesta página.</p>
+        <p style={paragraphStyle}><strong>Responsável pelo NEXO:</strong> {legalOperator || "Identificação legal ainda não configurada."}</p>\n        <p style={paragraphStyle}><strong>Contato para privacidade e solicitações LGPD:</strong> {privacyContactEmail ? <a href={`mailto:${privacyContactEmail}`} style={linkStyle}>{privacyContactEmail}</a> : "Canal de contato ainda não configurado."}</p>\n        {(!legalOperator || !privacyContactEmail) && <p role="alert" style={{ ...paragraphStyle, color: "#e5b66d" }}>Configuração obrigatória pendente: defina NEXO_LEGAL_OPERATOR e NEXO_PRIVACY_EMAIL no ambiente de produção antes de enviar o aplicativo à Google Play.</p>}
 
         <nav style={{ display: "flex", gap: 20, flexWrap: "wrap", marginTop: 36, paddingTop: 20, borderTop: "1px solid #333" }}>
           <Link href="/termos" style={linkStyle}>Termos de Uso</Link>
