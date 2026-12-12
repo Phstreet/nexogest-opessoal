@@ -12,6 +12,7 @@ const PUBLIC_ROUTES = new Set([
   "/termos",
   "/excluir-conta",
   "/manifest.webmanifest",
+  "/.well-known/assetlinks.json",
 ]);
 
 function buildContentSecurityPolicy(nonce: string) {
