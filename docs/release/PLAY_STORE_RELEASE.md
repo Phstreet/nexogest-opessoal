@@ -57,7 +57,12 @@ Depois de gerar o projeto, obtenha a impressão digital SHA-256 do certificado d
 
 `https://nexopessoal.com/.well-known/assetlinks.json`
 
-O endpoint `/.well-known/assetlinks.json` já está implementado no NEXO e monta a resposta usando variáveis de ambiente. Ele retorna HTTP 503 enquanto não houver certificado real configurado; assim, o app não publica uma impressão digital fictícia. Configure na Vercel (Preview/Beta primeiro e Production somente após autorização):\n\n- `NEXO_ANDROID_PACKAGE_NAME=com.nexopessoal.app`\n- `NEXO_ANDROID_SHA256_CERT_FINGERPRINTS=AA:BB:...` (uma ou mais impressões digitais SHA-256 reais, separadas por vírgula)\n\nO conteúdo esperado, depois da configuração, segue este formato:
+O endpoint `/.well-known/assetlinks.json` já está implementado no NEXO e monta a resposta usando variáveis de ambiente. Ele retorna HTTP 503 enquanto não houver certificado real configurado; assim, o app não publica uma impressão digital fictícia. Configure na Vercel (Preview/Beta primeiro e Production somente após autorização):
+
+- `NEXO_ANDROID_PACKAGE_NAME=com.nexopessoal.app`
+- `NEXO_ANDROID_SHA256_CERT_FINGERPRINTS=AA:BB:...` (uma ou mais impressões digitais SHA-256 reais, separadas por vírgula)
+
+O conteúdo esperado, depois da configuração, segue este formato:
 
 ```json
 [
@@ -145,4 +150,29 @@ O NEXO é uma ferramenta de organização pessoal. Não é banco, não movimenta
 
 Não publique esta descrição antes de conferir se todos os recursos listados estão disponíveis e funcionando na versão que será enviada à loja.
 
-\n## 8. Variáveis de ambiente para liberação\n\nConfigure somente valores reais, nunca exemplos:\n\n| Variável | Ambiente | Finalidade |\n| --- | --- | --- |\n| `NEXO_LEGAL_OPERATOR` | Vercel Production | Nome/razão social do responsável legal exibido na Política de Privacidade. |\n| `NEXO_PRIVACY_EMAIL` | Vercel Production | E-mail público de privacidade e solicitações LGPD. |\n| `NEXO_ANDROID_PACKAGE_NAME` | Vercel Production | Identificador definitivo do aplicativo Android. |\n| `NEXO_ANDROID_SHA256_CERT_FINGERPRINTS` | Vercel Production | SHA-256 real do certificado de assinatura Play App Signing. |\n\nNão copie segredos de assinatura, keystore ou senhas para variáveis públicas `NEXT_PUBLIC_*`, arquivos versionados ou logs de CI. A chave de upload e a chave de assinatura do Google Play são diferentes quando o Play App Signing está habilitado.\n\n## 9. Capturas de tela exigidas para a ficha\n\nAs capturas devem ser obtidas da versão final executando em dispositivo/emulador Android, com dados de demonstração fictícios e sem informações pessoais reais. Conjunto mínimo de telas a produzir e revisar:\n\n1. Central do Dia (visão geral).\n2. Painel financeiro com receitas, despesas e saldo demonstrativos.\n3. Lançamentos e contas.\n4. Tarefas e rotina.\n5. Hábitos e metas.\n6. Tela de perfil/configurações e controles de dados.\n\nNão usar mockups que inventem telas ou recursos não presentes no app. Não capturar dados reais de usuários. A ficha só deve ser marcada como concluída depois que os arquivos finais forem exportados nas dimensões aceitas pela Play Console.\n
+
+## 8. Variáveis de ambiente para liberação
+
+Configure somente valores reais, nunca exemplos:
+
+| Variável | Ambiente | Finalidade |
+| --- | --- | --- |
+| `NEXO_LEGAL_OPERATOR` | Vercel Production | Nome/razão social do responsável legal exibido na Política de Privacidade. |
+| `NEXO_PRIVACY_EMAIL` | Vercel Production | E-mail público de privacidade e solicitações LGPD. |
+| `NEXO_ANDROID_PACKAGE_NAME` | Vercel Production | Identificador definitivo do aplicativo Android. |
+| `NEXO_ANDROID_SHA256_CERT_FINGERPRINTS` | Vercel Production | SHA-256 real do certificado de assinatura Play App Signing. |
+
+Não copie segredos de assinatura, keystore ou senhas para variáveis públicas `NEXT_PUBLIC_*`, arquivos versionados ou logs de CI. A chave de upload e a chave de assinatura do Google Play são diferentes quando o Play App Signing está habilitado.
+
+## 9. Capturas de tela exigidas para a ficha
+
+As capturas devem ser obtidas da versão final executando em dispositivo/emulador Android, com dados de demonstração fictícios e sem informações pessoais reais. Conjunto mínimo de telas a produzir e revisar:
+
+1. Central do Dia (visão geral).
+2. Painel financeiro com receitas, despesas e saldo demonstrativos.
+3. Lançamentos e contas.
+4. Tarefas e rotina.
+5. Hábitos e metas.
+6. Tela de perfil/configurações e controles de dados.
+
+Não usar mockups que inventem telas ou recursos não presentes no app. Não capturar dados reais de usuários. A ficha só deve ser marcada como concluída depois que os arquivos finais forem exportados nas dimensões aceitas pela Play Console.
