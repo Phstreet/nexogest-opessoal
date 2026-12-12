@@ -7,7 +7,7 @@ import { useNexoAuth } from "@/contexts/NexoAuthProvider";
 
 export default function DeleteAccountPage() {
   const router = useRouter();
-  const { session, loading } = useNexoAuth();
+  const { session, loading, signOut } = useNexoAuth();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -30,7 +30,7 @@ export default function DeleteAccountPage() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || "Não foi possível excluir a conta.");
-      for (let index = localStorage.length - 1; index >= 0; index -= 1) {\n        const key = localStorage.key(index);\n        if (key && (key.startsWith("nexo_") || key.startsWith("nexo-"))) localStorage.removeItem(key);\n      }\n      router.replace("/entrar?conta=excluida");
+      for (let index = localStorage.length - 1; index >= 0; index -= 1) {\n        const key = localStorage.key(index);\n        if (key && (key.startsWith("nexo_") || key.startsWith("nexo-"))) localStorage.removeItem(key);\n      }\n      await signOut().catch(() => undefined);\n      router.replace("/entrar?conta=excluida");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Não foi possível concluir a solicitação.");
       setBusy(false);
