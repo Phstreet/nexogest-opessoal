@@ -13,8 +13,12 @@ for (const [source, destination] of assets) {
     throw new Error(`Arquivo de ícone inválido: ${source}`);
   }
   const bytes = Buffer.from(encoded, "base64");
-  if (bytes.length < 100 || bytes.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") {
-    throw new Error(`O arquivo não contém um PNG válido: ${source}`);
+  const expectedSize = source.includes("192") ? 192 : 512;
+  const width = bytes.readUInt32BE(16);
+  const height = bytes.readUInt32BE(20);
+  const isRgbaPng = bytes[24] === 8 && bytes[25] === 6;
+  if (bytes.length < 100 || bytes.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" || width !== expectedSize || height !== expectedSize || !isRgbaPng) {
+    throw new Error(`O arquivo precisa ser um PNG RGBA ${expectedSize}x${expectedSize}: ${source}`);
   }
   const output = resolve(root, destination);
   mkdirSync(dirname(output), { recursive: true });
