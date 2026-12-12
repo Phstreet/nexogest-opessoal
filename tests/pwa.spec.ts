@@ -53,7 +53,11 @@ test("PWA: exclusão exige confirmação do e-mail e limpa dados locais após su
     localStorage.setItem("nexo-theme", "dark");
   });
   await page.route("**/api/auth", async (route) => {
-    await route.fulfill({ json: { session: { user: { id: "test-user", email }, expires_at: Math.floor(Date.now() / 1000) + 3600 } } });
+    if (route.request().method() === "GET") {
+      await route.fulfill({ json: { session: { user: { id: "test-user", email }, expires_at: Math.floor(Date.now() / 1000) + 3600 } } });
+    } else {
+      await route.fulfill({ json: { ok: true } });
+    }
   });
   await page.route("**/api/account/delete", async (route) => {
     deletionBody = route.request().postDataJSON() as Record<string, unknown>;
