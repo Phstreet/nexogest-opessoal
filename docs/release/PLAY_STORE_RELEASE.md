@@ -4,7 +4,7 @@
 
 O NEXO é uma aplicação Next.js hospedada. A rota recomendada para Android é uma **Trusted Web Activity (TWA)**, gerada com Bubblewrap, que abre o NEXO em tela cheia usando o navegador confiável do Android. Isso evita manter uma segunda implementação Android das telas e mantém os dados no Supabase.
 
-A TWA só deve ser criada depois de o domínio público definitivo estar ativo, com HTTPS, PWA validada e Digital Asset Links configurado. O domínio previsto para o produto é `https://nexopessoal.com`. **Na revisão de 12/12/2026, ele ainda não aparece conectado ao projeto NEXO na Vercel.** Antes de executar os comandos, conecte o domínio ao projeto, configure os registros DNS no registrador e confirme HTTPS e verificação. Não use o endereço temporário `vercel.app` como domínio definitivo da TWA.
+A TWA só deve ser criada depois de o domínio público definitivo estar ativo, com HTTPS, PWA validada e Digital Asset Links configurado. O domínio previsto para o produto é `https://nexopessoal.com`. **Na revisão atual, esse domínio ainda não está conectado ao projeto NEXO na Vercel**; apenas o domínio `vercel.app` está anexado. Não alterei DNS nem conectei o domínio porque isso pode redirecionar tráfego público de produção. O proprietário precisa concluir a conexão no painel do registrador/Vercel e validar HTTPS antes de gerar o pacote final.
 
 ## 1. Pré-requisitos
 
@@ -57,7 +57,7 @@ Depois de gerar o projeto, obtenha a impressão digital SHA-256 do certificado d
 
 `https://nexopessoal.com/.well-known/assetlinks.json`
 
-O conteúdo deve seguir exatamente os dados gerados para o pacote e certificado:
+O endpoint `/.well-known/assetlinks.json` já está implementado no NEXO e monta a resposta usando variáveis de ambiente. Ele retorna HTTP 503 enquanto não houver certificado real configurado; assim, o app não publica uma impressão digital fictícia. Configure na Vercel (Preview/Beta primeiro e Production somente após autorização):\n\n- `NEXO_ANDROID_PACKAGE_NAME=com.nexopessoal.app`\n- `NEXO_ANDROID_SHA256_CERT_FINGERPRINTS=AA:BB:...` (uma ou mais impressões digitais SHA-256 reais, separadas por vírgula)\n\nO conteúdo esperado, depois da configuração, segue este formato:
 
 ```json
 [
@@ -79,7 +79,7 @@ bubblewrap fingerprint list
 bubblewrap fingerprint generateAssetLinks --output=assetlinks.json
 ```
 
-Publique o arquivo gerado em `public/.well-known/assetlinks.json` (ou no diretório equivalente do domínio). Não publique placeholders. Use a impressão digital correta do certificado de assinatura do app distribuído pela Google Play (incluindo a chave de assinatura de apps da Play, quando aplicável). Teste o arquivo publicamente e valide a associação do domínio antes de enviar o AAB.
+Não crie um arquivo estático com placeholder. O endpoint já implementado responde em `https://nexopessoal.com/.well-known/assetlinks.json` depois que as variáveis forem configuradas. Use a impressão digital SHA-256 do certificado de assinatura do app distribuído pela Google Play (certificado de assinatura de apps da Play, não confundir com a chave de upload). Valide HTTP 200, JSON e associação do domínio antes de enviar o AAB.
 
 ## 5. Play Console
 
@@ -99,7 +99,7 @@ Contas pessoais de desenvolvedor criadas após 13 de novembro de 2023 precisam c
 - Confirmar o responsável legal pelo aplicativo e os dados de contato que serão publicados.
 - Revisar a Política de Privacidade com os dados reais do operador e fornecedores habilitados.
 - Gerar ícones PNG finais e capturas de tela reais; SVGs do repositório são recursos vetoriais de desenvolvimento, não substituem o ícone PNG obrigatório da ficha da loja.
-- Confirmar que a exclusão de conta foi testada em conta descartável no projeto Beta e que remove todas as tabelas associadas.
+- Confirmar que a exclusão de conta foi testada em conta descartável no projeto Beta e que remove todas as tabelas associadas. O teste automatizado atual simula a resposta da API; ele não substitui a validação destrutiva em conta descartável real.
 - Executar os testes de segurança RLS no projeto de teste e corrigir os segredos ausentes do GitHub Actions sem expor chaves administrativas.
 - Não publicar com o cadastro público aberto antes de validar SMTP, domínio de envio e fluxo de confirmação.
 
@@ -144,3 +144,5 @@ O NEXO é uma ferramenta de organização pessoal. Não é banco, não movimenta
 **Categoria sugerida:** Produtividade. Confirme a categoria final na Play Console conforme o posicionamento comercial do produto.
 
 Não publique esta descrição antes de conferir se todos os recursos listados estão disponíveis e funcionando na versão que será enviada à loja.
+
+\n## 8. Variáveis de ambiente para liberação\n\nConfigure somente valores reais, nunca exemplos:\n\n| Variável | Ambiente | Finalidade |\n| --- | --- | --- |\n| `NEXO_LEGAL_OPERATOR` | Vercel Production | Nome/razão social do responsável legal exibido na Política de Privacidade. |\n| `NEXO_PRIVACY_EMAIL` | Vercel Production | E-mail público de privacidade e solicitações LGPD. |\n| `NEXO_ANDROID_PACKAGE_NAME` | Vercel Production | Identificador definitivo do aplicativo Android. |\n| `NEXO_ANDROID_SHA256_CERT_FINGERPRINTS` | Vercel Production | SHA-256 real do certificado de assinatura Play App Signing. |\n\nNão copie segredos de assinatura, keystore ou senhas para variáveis públicas `NEXT_PUBLIC_*`, arquivos versionados ou logs de CI. A chave de upload e a chave de assinatura do Google Play são diferentes quando o Play App Signing está habilitado.\n\n## 9. Capturas de tela exigidas para a ficha\n\nAs capturas devem ser obtidas da versão final executando em dispositivo/emulador Android, com dados de demonstração fictícios e sem informações pessoais reais. Conjunto mínimo de telas a produzir e revisar:\n\n1. Central do Dia (visão geral).\n2. Painel financeiro com receitas, despesas e saldo demonstrativos.\n3. Lançamentos e contas.\n4. Tarefas e rotina.\n5. Hábitos e metas.\n6. Tela de perfil/configurações e controles de dados.\n\nNão usar mockups que inventem telas ou recursos não presentes no app. Não capturar dados reais de usuários. A ficha só deve ser marcada como concluída depois que os arquivos finais forem exportados nas dimensões aceitas pela Play Console.\n
