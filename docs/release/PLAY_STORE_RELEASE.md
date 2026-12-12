@@ -103,3 +103,37 @@ Contas pessoais de desenvolvedor criadas após 13 de novembro de 2023 precisam c
 - [Requisitos de API da Google Play](https://developer.android.com/google/play/requirements/target-sdk)
 - [Política de dados e exclusão de conta](https://support.google.com/googleplay/android-developer/answer/10144311)
 - [Requisitos de teste para contas pessoais](https://support.google.com/googleplay/android-developer/answer/14151465)
+
+## 7. Texto inicial para a ficha da loja
+
+**Nome:** NEXO — Gestão Pessoal
+
+**Descrição curta (até 80 caracteres):**
+Organize finanças, tarefas, hábitos e objetivos em um só lugar.
+
+**Descrição completa (rascunho):**
+
+O NEXO ajuda você a organizar sua vida financeira e pessoal em um só lugar.
+
+**FINANÇAS**
+- Registre receitas e despesas.
+- Organize contas, categorias e reservas.
+- Acompanhe valores pagos, pendentes e recebidos.
+- Consulte indicadores e relatórios com base nos seus lançamentos.
+
+**ROTINA E PRODUTIVIDADE**
+- Organize tarefas e compromissos.
+- Acompanhe hábitos e metas pessoais.
+- Planeje prioridades e acompanhe sua evolução.
+
+**SEUS DADOS**
+- Acesse sua conta em diferentes dispositivos.
+- Sincronize seus dados com autenticação.
+- Consulte e exporte backups disponíveis.
+- Gerencie suas informações e solicite a exclusão da conta.
+
+O NEXO é uma ferramenta de organização pessoal. Não é banco, não movimenta dinheiro, não acessa contas bancárias e não oferece recomendação de investimento.
+
+**Categoria sugerida:** Produtividade. Confirme a categoria final na Play Console conforme o posicionamento comercial do produto.
+
+Não publique esta descrição antes de conferir se todos os recursos listados estão disponíveis e funcionando na versão que será enviada à loja.
